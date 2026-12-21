@@ -10,19 +10,24 @@ import { MentionText, rememberMentions } from "@/components/app/MentionText";
 import type { MentionPerson } from "@/lib/mentions";
 import { addComment, deleteComment, loadComments, setCommentRooted } from "@/lib/post-actions";
 import type { PostComment } from "@/lib/posts";
+import type { Conversation } from "@/lib/conversations";
+import { ReactionIcon, reactionLabel } from "@/components/app/conversations/reactions";
 import { cn } from "@/lib/cn";
 
 /**
  * The comment thread under a post — Figma component "Comment": the avatar
- * beside a soft bubble with the name and words, then "Root 22 · Reply ·
+ * beside a soft bubble with the name and words, then "Relate 22 · Reply ·
  * Hide 1 reply" underneath, and replies indented one level below.
  */
 export function PostComments({
   postId,
   onCountChange,
   placeholder = "Add a comment",
+  conversation,
 }: {
   postId: string;
+  /** The post's type: replies take the same reaction as the post. */
+  conversation?: Conversation | null;
   onCountChange: (delta: number) => void;
   /** The comment box's prompt, which follows the post's type. */
   placeholder?: string;
@@ -114,6 +119,7 @@ export function PostComments({
               <li key={comment.id} className="flex flex-col gap-4">
                 <CommentRow
                   comment={comment}
+                  conversation={conversation}
                   onRoot={() => toggleRoot(comment)}
                   onRemove={() => remove(comment)}
                   onReply={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)}
@@ -133,7 +139,12 @@ export function PostComments({
                   <ul className="flex flex-col gap-4 pl-12 sm:pl-14">
                     {replies.map((reply) => (
                       <li key={reply.id}>
-                        <CommentRow comment={reply} onRoot={() => toggleRoot(reply)} onRemove={() => remove(reply)} />
+                        <CommentRow
+                          comment={reply}
+                          conversation={conversation}
+                          onRoot={() => toggleRoot(reply)}
+                          onRemove={() => remove(reply)}
+                        />
                       </li>
                     ))}
                     {replyingTo === comment.id && (
@@ -161,6 +172,7 @@ export function PostComments({
 
 function CommentRow({
   comment,
+  conversation,
   onRoot,
   onRemove,
   onReply,
@@ -169,6 +181,7 @@ function CommentRow({
   onToggleReplies,
 }: {
   comment: PostComment;
+  conversation?: Conversation | null;
   onRoot: () => void;
   onRemove: () => void;
   /** Only top-level comments take replies. */
@@ -203,8 +216,12 @@ function CommentRow({
               comment.rooted ? "text-primary-500" : "text-ink-600 hover:text-ink-800",
             )}
           >
-            <PlantIcon className="size-5" />
-            Root {comment.roots}
+            <span className="size-[18px] shrink-0">
+              <ReactionIcon conversation={conversation} filled={comment.rooted} />
+            </span>
+            {reactionLabel(conversation)}
+            {/* Like the post's own count: nothing until someone has. */}
+            {comment.roots > 0 && <span className="text-ink-300">{comment.roots}</span>}
           </button>
           {onReply && (
             <button type="button" onClick={onReply} className="font-sans text-sm text-ink-600 hover:text-ink-800">
@@ -298,19 +315,5 @@ function CommentBox({
         {sending ? "Sending…" : "Send"}
       </button>
     </form>
-  );
-}
-
-function PlantIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M12 21v-7m0 0c0-3.3 2.7-6 6-6h2v1a6 6 0 0 1-6 6h-2Zm0 0c0-2.8-2.2-5-5-5H5v1a5 5 0 0 0 5 5h2Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

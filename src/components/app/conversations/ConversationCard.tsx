@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/app/Avatar";
 import { MentionText } from "@/components/app/MentionText";
 import { PostComments } from "@/components/app/PostComments";
+import { ReactionIcon, reactionLabel } from "@/components/app/conversations/reactions";
 import { PostMedia } from "@/components/app/PostMedia";
 import { StoryUpdates } from "@/components/app/PostCard";
 import { useDismiss } from "@/components/app/PostMenu";
@@ -26,11 +27,20 @@ import type { FeedReason, Post, StoryUpdate } from "@/lib/posts";
  *   Unspoken    Relate · Respond · Keep
  *   Unfiltered  Agree · Another perspective · Keep
  *   Unfinished  Respond · Follow story
- *   Regular     Root · Respond
+ *   Regular     Relate · Respond
  * Share, Copy link, Hide, Report and "Why am I seeing this?" live in ⋯.
  * The same post ID and thread as everywhere else (/posts/<id>).
  */
-export function ConversationCard({ post: initial, onHidden }: { post: Post; onHidden?: () => void }) {
+export function ConversationCard({
+  post: initial,
+  onHidden,
+  full = false,
+}: {
+  post: Post;
+  onHidden?: () => void;
+  /** On the post's own page: all the words, with the responses open. */
+  full?: boolean;
+}) {
   const [post, setPost] = useState(initial);
   const [rooted, setRootedState] = useState(initial.rooted);
   const [roots, setRoots] = useState(initial.roots);
@@ -39,8 +49,8 @@ export function ConversationCard({ post: initial, onHidden }: { post: Post; onHi
   const [following, setFollowing] = useState(initial.following);
   const [updates, setUpdates] = useState<StoryUpdate[]>(initial.updates);
   const [addingUpdate, setAddingUpdate] = useState(false);
-  const [commentsOpen, setCommentsOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(full);
+  const [expanded, setExpanded] = useState(full);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<"edit" | "delete" | "report" | "why" | null>(null);
   const [hidden, setHiddenState] = useState(false);
@@ -233,17 +243,9 @@ export function ConversationCard({ post: initial, onHidden }: { post: Post; onHi
             active={rooted}
             onClick={toggleRoot}
             count={roots}
-            icon={
-              type?.value === "unspoken" ? (
-                <HeartIcon filled={rooted} />
-              ) : type?.value === "unfiltered" ? (
-                <AgreeIcon filled={rooted} />
-              ) : (
-                <PlantIcon filled={rooted} />
-              )
-            }
+            icon={<ReactionIcon conversation={type?.value} filled={rooted} />}
           >
-            {type?.rootLabel ?? "Root"}
+            {reactionLabel(type?.value)}
           </TextAction>
         )}
         <TextAction
@@ -274,6 +276,7 @@ export function ConversationCard({ post: initial, onHidden }: { post: Post; onHi
       {commentsOpen && (
         <PostComments
           postId={post.id}
+          conversation={type?.value}
           placeholder={type?.replyPlaceholder}
           onCountChange={(delta) => setComments((n) => Math.max(0, n + delta))}
         />
@@ -359,34 +362,6 @@ function TextAction({
 
 const ICON = { viewBox: "0 0 24 24", className: "size-full", "aria-hidden": true } as const;
 const LINE = { stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-
-function HeartIcon({ filled = false }: { filled?: boolean }) {
-  return (
-    <svg {...ICON} fill={filled ? "currentColor" : "none"}>
-      <path d="M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10Z" {...LINE} />
-    </svg>
-  );
-}
-
-function AgreeIcon({ filled = false }: { filled?: boolean }) {
-  return (
-    <svg {...ICON} fill={filled ? "currentColor" : "none"}>
-      <path d="M7.5 10.5V19h-3v-8.5h3Zm0 0 3.6-6a1.8 1.8 0 0 1 3.3 1.3l-.9 3.7h4.6a2 2 0 0 1 2 2.4l-1.3 5.6a2 2 0 0 1-2 1.5H7.5" {...LINE} />
-    </svg>
-  );
-}
-
-function PlantIcon({ filled = false }: { filled?: boolean }) {
-  return (
-    <svg {...ICON} fill="none">
-      <path
-        d="M12 21v-7m0 0c0-3.3 2.7-6 6-6h2v1a6 6 0 0 1-6 6h-2Zm0 0c0-2.8-2.2-5-5-5H5v1a5 5 0 0 0 5 5h2Z"
-        fill={filled ? "currentColor" : "none"}
-        {...LINE}
-      />
-    </svg>
-  );
-}
 
 function ChatIcon() {
   return (

@@ -299,7 +299,7 @@ export function PostCard({
                     {roots}
                   </>
                 ) : (
-                  <>Root {roots}</>
+                  <>Relate {roots}</>
                 )
               }
               ariaLabel={type ? `${type.rootLabel}, ${roots}` : undefined}
@@ -374,6 +374,7 @@ export function PostCard({
         {commentsOpen && (
           <PostComments
             postId={post.id}
+            conversation={type?.value}
             placeholder={type?.replyPlaceholder}
             onCountChange={(delta) => setComments((n) => Math.max(0, n + delta))}
           />

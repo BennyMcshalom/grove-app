@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { checkUsername, updateProfile } from "@/app/(app)/settings/actions";
 import { getChapter } from "@/lib/chapters";
 import { cn } from "@/lib/cn";
+import { FEATURES } from "@/lib/features";
 import { Select } from "@/components/ui/Select";
 import { AURAS, type Aura } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/client";
@@ -24,7 +25,11 @@ import { createClient } from "@/lib/supabase/client";
  * the aura chips, the Bonds-only prompts, and per-space status. Every label,
  * placeholder and hint is Figma's (frame 404:15157). Username (PRD §12) isn't
  * in the frame; it sits under Name in the same field style.
+ *
+ * With the lean profile (FEATURES.richProfile off) only what it shows is
+ * here: photo, name and username. The rest is kept, saved as it was.
  */
+const LEAN: boolean = !FEATURES.richProfile;
 const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -184,15 +189,16 @@ export function EditProfileForm({
         aura,
         avatarUrl,
         prompts,
-        phases: viewer.chapters.map((c) => ({
-          userChapterId: c.id,
-          slug: c.slug,
-          phase: phases[c.id],
-        })),
-        primaryChapterId: primaryId,
+        phases: LEAN
+          ? []
+          : viewer.chapters.map((c) => ({
+              userChapterId: c.id,
+              slug: c.slug,
+              phase: phases[c.id],
+            })),
+        primaryChapterId: LEAN ? null : primaryId,
         username,
-        bio,
-        birthday,
+        ...(!LEAN && { bio, birthday }),
       });
       if (result.error || result.fieldErrors) {
         setError(result.error);
@@ -219,18 +225,18 @@ export function EditProfileForm({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <TopBar title="Edit Profile" back="/settings" />
+      <TopBar title="Edit profile" back={LEAN ? "/profile" : "/settings"} />
 
       <div className="min-h-0 flex-1 scroll-slim overflow-y-auto px-4 py-6 lg:px-8">
         <form
-          className="mx-auto flex w-full max-w-[1096px] flex-col gap-14 pb-10"
+          className={cn("mx-auto flex w-full flex-col pb-10", LEAN ? "max-w-[640px] gap-6" : "max-w-[1096px] gap-14")}
           onSubmit={(e) => {
             e.preventDefault();
             save();
           }}
         >
           <div className="flex flex-col gap-6">
-            <Card label="Update profile">
+            <Card label={LEAN ? undefined : "Update profile"}>
               <div className="relative size-20">
                 {/* Previews the aura picked below as the ring around the photo. */}
                 <Avatar
@@ -296,6 +302,8 @@ export function EditProfileForm({
                   </div>
                 </Labelled>
 
+                {!LEAN && (
+                <>
                 <Labelled
                   label="Location"
                   hint="Used only to surface people in your chapter nearby. Never shared precisely. Tap the target icon to detect it automatically."
@@ -344,9 +352,13 @@ export function EditProfileForm({
                     className={fieldClass}
                   />
                 </Labelled>
+                </>
+                )}
               </div>
             </Card>
 
+            {!LEAN && (
+            <>
             {/* Saved straight away from the picker, like the photo. */}
             <Card label="Profile banner">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -447,6 +459,8 @@ export function EditProfileForm({
                 </div>
               </Card>
             )}
+            </>
+            )}
           </div>
 
           <div className="flex flex-col gap-3">
@@ -483,12 +497,12 @@ function Card({
   label,
   children,
 }: {
-  label: string;
+  label?: string;
   children: React.ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-4 rounded-lg bg-surface px-6 py-4 shadow-[0px_1px_2px_0px_rgba(23,23,23,0.05)]">
-      <h2 className="font-sans text-base text-ink-200 uppercase">{label}</h2>
+      {label && <h2 className="font-sans text-base text-ink-200 uppercase">{label}</h2>}
       {children}
     </section>
   );

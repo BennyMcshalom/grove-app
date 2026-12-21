@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { PAUSED_KINDS } from "@/lib/notifications";
 import { useRealtimeChannel } from "@/lib/supabase/use-channel";
 
 /** Called with the new notification's id (and kind) as it arrives. */
@@ -41,8 +42,10 @@ export function UnreadProvider({
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
           (payload) => {
-            setUnread((n) => n + 1);
             const { id, kind } = payload.new as { id?: unknown; kind?: unknown };
+            // Paused nudges don't ring the bell or pop up.
+            if (typeof kind === "string" && PAUSED_KINDS.includes(kind)) return;
+            setUnread((n) => n + 1);
             if (typeof id === "string")
               for (const listener of listeners.current) listener(id, typeof kind === "string" ? kind : null);
           },

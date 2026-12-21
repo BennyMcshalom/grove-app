@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Avatar } from "@/components/app/Avatar";
 import { EmptyFeed } from "@/components/app/EmptyFeed";
+import { ConversationCard } from "@/components/app/conversations/ConversationCard";
 import { FeedList } from "@/components/app/FeedList";
 import { useDismiss } from "@/components/app/PostMenu";
 import { TopBar } from "@/components/app/TopBar";
@@ -12,6 +14,7 @@ import { BlockDialog, ReportPersonModal } from "@/components/app/bonds/SafetyDia
 import { Button } from "@/components/ui/Button";
 import { signOut } from "@/lib/auth/actions";
 import { unblockUser } from "@/lib/bond-actions";
+import { FEATURES } from "@/lib/features";
 import { setFollowing } from "@/lib/follow-actions";
 import type { FeedPage, FeedQuery } from "@/lib/posts";
 import type { Aura } from "@/lib/profile";
@@ -56,7 +59,7 @@ function LeanProfileHeader({
   );
 }
 
-/** Their posts, newest first, as the same cards Home uses. */
+/** Their posts, newest first, as the same cards Home uses (no Space chip, no Root). */
 function LeanProfilePosts({
   query,
   posts,
@@ -68,7 +71,13 @@ function LeanProfilePosts({
 }) {
   return (
     <section aria-label="Posts" className="flex flex-col gap-4">
-      <FeedList query={query} initial={posts} empty={empty} />
+      <FeedList
+        query={query}
+        initial={posts}
+        empty={empty}
+        renderPost={(post) => <ConversationCard key={post.id} post={post} />}
+        listClassName="gap-3"
+      />
     </section>
   );
 }
@@ -118,9 +127,10 @@ function MoreMenu({ items }: { items: { label: string; onSelect: () => void; dan
   );
 }
 
-/** Your profile: Edit profile, and Sign out in the menu. */
+/** Your profile: Edit profile, and Kept and Sign out in the menu. */
 export function YourProfileView({ posts }: { posts: FeedPage }) {
   const viewer = useViewer();
+  const router = useRouter();
   const [, startTransition] = useTransition();
   return (
     <LeanProfilePage title="Profile">
@@ -128,7 +138,13 @@ export function YourProfileView({ posts }: { posts: FeedPage }) {
         <Button variant="secondary" size="sm" href="/settings/edit-profile">
           Edit profile
         </Button>
-        <MoreMenu items={[{ label: "Sign out", onSelect: () => startTransition(() => signOut()) }]} />
+        <MoreMenu
+          items={[
+            // Kept is in the desktop sidebar too; on phones this is the way in.
+            ...(FEATURES.kept ? [{ label: "Kept", onSelect: () => router.push("/kept") }] : []),
+            { label: "Sign out", onSelect: () => startTransition(() => signOut()) },
+          ]}
+        />
       </LeanProfileHeader>
       <LeanProfilePosts query={{ scope: "mine" }} posts={posts} empty={<EmptyFeed />} />
     </LeanProfilePage>

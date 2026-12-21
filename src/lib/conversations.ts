@@ -67,7 +67,7 @@ export const CONVERSATIONS: ConversationType[] = [
     hint: "What you're still figuring out",
     prompt: "What are you in the middle of?",
     detailPrompt: "Where is it right now? · Optional",
-    rootLabel: "Root",
+    rootLabel: "Relate",
     replyLabel: "Respond",
     replyPlaceholder: "Add a response",
     examples: [

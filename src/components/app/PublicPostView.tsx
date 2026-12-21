@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Avatar } from "@/components/app/Avatar";
+import { ReactionIcon, reactionLabel } from "@/components/app/conversations/reactions";
 import { PostMedia } from "@/components/app/PostMedia";
 import { Button } from "@/components/ui/Button";
 import { ArrowRight } from "@/components/ui/ArrowRight";
 import { Linkify } from "@/components/ui/Linkify";
-import { conversationLine, getConversation } from "@/lib/conversations";
+import { conversationLine, getConversation, type Conversation } from "@/lib/conversations";
 import { progressLabel } from "@/lib/posts";
 import type { PublicComment, PublicPost } from "@/lib/public-post";
 
@@ -106,8 +107,10 @@ export function PublicPostView({ post, signedIn }: { post: PublicPost; signedIn:
               href={actionHref}
               className="flex items-center gap-2 rounded-full bg-primary-50 px-4 py-2 font-sans text-sm text-primary-500 transition-colors hover:bg-primary-100"
             >
-              <PlantIcon className="size-5" />
-              {type?.rootLabel ?? "Root"} {post.roots}
+              <span className="size-5">
+                <ReactionIcon conversation={type?.value} />
+              </span>
+              {reactionLabel(type?.value)} {post.roots}
             </Link>
           )}
           <Link
@@ -135,7 +138,7 @@ export function PublicPostView({ post, signedIn }: { post: PublicPost; signedIn:
           <ul className="flex flex-col gap-5">
             {post.topComments.map((comment) => (
               <li key={comment.id}>
-                <CommentRow comment={comment} />
+                <CommentRow comment={comment} conversation={type?.value} />
               </li>
             ))}
           </ul>
@@ -184,7 +187,7 @@ export function PublicPostView({ post, signedIn }: { post: PublicPost; signedIn:
   );
 }
 
-function CommentRow({ comment }: { comment: PublicComment }) {
+function CommentRow({ comment, conversation }: { comment: PublicComment; conversation?: Conversation }) {
   return (
     <div className="flex gap-3 sm:gap-4">
       <Avatar src={comment.avatar} name={comment.author} sizes="40px" className="size-9 shrink-0 sm:size-10" />
@@ -202,8 +205,10 @@ function CommentRow({ comment }: { comment: PublicComment }) {
         </div>
         <div className="flex flex-wrap items-center gap-5 px-1 font-sans text-sm text-ink-400">
           <span className="flex items-center gap-1.5">
-            <PlantIcon className="size-4" />
-            Root {comment.roots}
+            <span className="size-4">
+              <ReactionIcon conversation={conversation} />
+            </span>
+            {reactionLabel(conversation)} {comment.roots > 0 && comment.roots}
           </span>
           {comment.replies > 0 && (
             <span>
@@ -213,20 +218,6 @@ function CommentRow({ comment }: { comment: PublicComment }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function PlantIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M12 21v-7m0 0c0-3.3 2.7-6 6-6h2v1a6 6 0 0 1-6 6h-2Zm0 0c0-2.8-2.2-5-5-5H5v1a5 5 0 0 0 5 5h2Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
 

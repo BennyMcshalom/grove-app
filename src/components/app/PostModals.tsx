@@ -3,14 +3,12 @@
 import { Photo, Video } from "@/components/ui/Media";
 import { withTrim } from "@/lib/media-draft";
 import { useState, useTransition } from "react";
-import { Avatar } from "@/components/app/Avatar";
-import { useViewer } from "@/components/app/ViewerProvider";
 import { FormError } from "@/components/auth/FormError";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { deletePost, reportContent, updatePost } from "@/lib/post-actions";
-import { getChapter } from "@/lib/chapters";
-import { PROGRESS, REPORT_REASONS, type Post, type PostProgress, type ReportReason } from "@/lib/posts";
+import { getConversation } from "@/lib/conversations";
+import { REPORT_REASONS, type Post, type ReportReason } from "@/lib/posts";
 import { cn } from "@/lib/cn";
 
 /**
@@ -64,7 +62,11 @@ function Shell({
   );
 }
 
-/** Edit — Figma 115:6758. A Just Grouv post only has its caption to edit. */
+/**
+ * Edit post: the words in one box, the way New conversation writes them. The
+ * old Root questions ("Where are you in it?") are gone; posts from then that
+ * have a headline can still change it, and their stage is left as it was.
+ */
 export function EditPostModal({
   post,
   onClose,
@@ -74,43 +76,19 @@ export function EditPostModal({
   onClose: () => void;
   onSaved: (patch: Pick<Post, "title" | "progress" | "body">) => void;
 }) {
-  const viewer = useViewer();
-  const [doing, setDoing] = useState(post.title ?? "");
-  const [honest, setHonest] = useState(post.body ?? "");
-  const [stage, setStage] = useState<PostProgress | null>(post.progress);
+  const hadTitle = Boolean(post.title);
+  const [title, setTitle] = useState(post.title ?? "");
+  const [body, setBody] = useState(post.body ?? "");
   const [error, setError] = useState<string>();
   const [saving, startSaving] = useTransition();
-  const isRoot = post.kind === "root";
   const [cover] = post.media;
+  const empty = !title.trim() && !body.trim() && !cover;
+  const prompt = getConversation(post.conversation)?.prompt ?? "What's on your mind?";
 
   return (
-    <Shell
-      label="Edit post"
-      onClose={onClose}
-      header={
-        <div className="flex items-center gap-6">
-          <span className="relative size-12 shrink-0">
-            <Avatar
-              src={viewer.avatarUrl}
-              name={viewer.firstName}
-              sizes="48px"
-              className="size-12 border-[1.5px] border-surface"
-            />
-            <span className="absolute right-0 bottom-0 size-3 rounded-full border border-surface bg-[#04802E]" />
-          </span>
-          <div className="flex flex-col gap-3">
-            <span className="font-sans text-base font-bold text-ink-700">
-              {viewer.firstName}
-            </span>
-            <span className="flex w-fit items-center gap-2 rounded-full bg-primary-50 px-3 py-1.5 font-sans text-sm font-semibold text-primary-600">
-              {getChapter(post.chapterSlug)?.name ?? "Chapter"}
-            </span>
-          </div>
-        </div>
-      }
-    >
+    <Shell label="Edit post" onClose={onClose}>
       {cover && (
-        <div className="relative h-[220px] w-full overflow-hidden rounded-lg bg-ivory-200 sm:h-[332px]">
+        <div className="relative h-[200px] w-full overflow-hidden rounded-xl bg-ivory-200 sm:h-[280px]">
           {cover.kind === "photo" ? (
             <Photo src={cover.src} alt="" fill unoptimized className="object-cover" />
           ) : (
@@ -121,26 +99,17 @@ export function EditPostModal({
               className="absolute inset-0 size-full object-cover"
             />
           )}
-          {/* Edit (Figma h15): a Just Grouv caption reads over its media, live. */}
-          {!isRoot && honest.trim() && (
-            <p className="pointer-events-none absolute inset-x-0 bottom-0 line-clamp-2 bg-black/40 px-6 py-3 text-center font-sans text-base font-medium text-white">
-              {honest}
-            </p>
-          )}
         </div>
       )}
 
       <form
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
+          if (empty) return;
           setError(undefined);
           startSaving(async () => {
-            const patch = {
-              title: isRoot ? doing.trim() || null : null,
-              progress: isRoot ? stage : null,
-              body: honest.trim() || null,
-            };
+            const patch = { title: title.trim() || null, progress: post.progress, body: body.trim() || null };
             const result = await updatePost(post.id, {
               title: patch.title ?? "",
               progress: patch.progress,
@@ -151,67 +120,34 @@ export function EditPostModal({
           });
         }}
       >
-        {isRoot && (
-          <>
-            <label className="flex flex-col gap-1.5">
-              <span className="font-sans text-sm font-medium text-ink-500">
-                WHAT ARE YOU DOING RIGHT NOW?
-              </span>
-              <textarea
-                value={doing}
-                onChange={(e) => setDoing(e.target.value)}
-                rows={3}
-                maxLength={500}
-                className={FIELD}
-              />
-            </label>
-
-            <fieldset className="flex flex-col gap-4">
-              <legend className="font-sans text-sm font-medium text-ink-500">
-                WHERE ARE YOU IN IT? &middot; OPTIONAL
-              </legend>
-              <div className="flex flex-wrap gap-4">
-                {PROGRESS.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={stage === option.value}
-                    onClick={() => setStage(stage === option.value ? null : option.value)}
-                    className={cn(
-                      "rounded-full px-4 py-2 font-sans text-sm font-semibold transition-colors",
-                      stage === option.value
-                        ? "bg-primary-500 text-white"
-                        : "bg-primary-50 text-primary-600 hover:bg-primary-100",
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          </>
-        )}
-
-        <label className="flex flex-col gap-1.5">
-          <span className="font-sans text-sm font-medium text-ink-500">
-            {isRoot ? "ONE HONEST THING ABOUT WHERE YOU ARE" : "Caption"}
-          </span>
+        {hadTitle && (
           <textarea
-            value={honest}
-            onChange={(e) => setHonest(e.target.value)}
-            rows={4}
-            maxLength={4000}
-            className={FIELD}
+            aria-label="Headline"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            rows={2}
+            maxLength={500}
+            placeholder="Headline"
+            className={cn(EDIT_FIELD, "font-semibold")}
           />
-        </label>
+        )}
+        <textarea
+          aria-label="Your post"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          rows={5}
+          maxLength={4000}
+          placeholder={prompt}
+          className={EDIT_FIELD}
+        />
 
         <FormError message={error} />
 
-        <div className="flex items-center justify-end gap-8 border-t border-ink-50 pt-6">
+        <div className="flex items-center justify-end gap-3">
           <Button variant="secondary" size="sm" type="button" onClick={onClose}>
             Cancel
           </Button>
-          <Button size="sm" type="submit" loading={saving}>
+          <Button size="sm" type="submit" loading={saving} disabled={empty}>
             Save changes
           </Button>
         </div>
@@ -219,6 +155,10 @@ export function EditPostModal({
     </Shell>
   );
 }
+
+/** The composer's text box. 16px, so phones don't zoom in on it. */
+const EDIT_FIELD =
+  "w-full resize-none rounded-xl border border-ink-50 bg-ivory-100 px-4 py-3 font-sans text-[16px] leading-relaxed text-ink-700 outline-none placeholder:text-ink-300 focus:border-primary-200 focus:shadow-[0px_0px_0px_4px_rgba(249,189,152,0.25)]";
 
 /**
  * Report this — Figma 115:7248 / 599:22903. Also reports a person from their

@@ -1,4 +1,18 @@
 import { getChapter } from "@/lib/chapters";
+import { FEATURES } from "@/lib/features";
+
+/**
+ * Grouv's own nudges that only lead into a hidden section ("It's been quiet
+ * between you and…", the weekly reflection), paused with it: no row, no
+ * popup, no unread count. What another person did still comes through.
+ * Switching the section back on in src/lib/features.ts resumes them.
+ */
+export const PAUSED_KINDS: string[] = [
+  ...(FEATURES.bonds
+    ? []
+    : ["dormancy_nudge", "stage_drift", "introduction_suggested", "connection_suggested", "match_available"]),
+  ...(FEATURES.log ? [] : ["chapter_prompt", "wrapped_ready"]),
+];
 
 /** One inbox row, as the panel renders it. */
 export interface InboxItem {
@@ -189,7 +203,7 @@ export function toInboxItem(row: NotificationRow): InboxItem {
       };
     }
     case "post_rooted":
-      return { ...base, title: `${who} rooted your post`, body: "Your post took root with them.", href: row.entity_id ? `/posts/${row.entity_id}` : "/home" };
+      return { ...base, title: `${who} reacted to your post`, body: "Your words landed with them.", href: row.entity_id ? `/posts/${row.entity_id}` : "/home" };
     case "post_commented":
       return { ...base, title: `${who} commented on your post`, body: "See what they said.", href: row.entity_id ? `/posts/${row.entity_id}` : "/home" };
     // Follow story: the author of an Unfinished post added an update.

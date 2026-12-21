@@ -1,7 +1,7 @@
 "use server";
 
 import { requireOnboardedViewer } from "@/lib/auth/viewer";
-import { toInboxItem, type InboxItem } from "@/lib/notifications";
+import { PAUSED_KINDS, toInboxItem, type InboxItem } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 
 export async function loadNotifications(): Promise<InboxItem[]> {
@@ -9,7 +9,7 @@ export async function loadNotifications(): Promise<InboxItem[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("my_notifications", { p_limit: 50 });
   if (error) console.error("[notifications] my_notifications failed", error);
-  return (data ?? []).map(toInboxItem);
+  return (data ?? []).filter((row) => !PAUSED_KINDS.includes(row.kind)).map(toInboxItem);
 }
 
 /**

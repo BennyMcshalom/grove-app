@@ -5,6 +5,7 @@ import type { ShellViewer } from "@/components/app/ViewerProvider";
 import { FREE_ACTIVE_SPACES } from "@/lib/chapters";
 import { sessionNeedsTwoStep } from "@/lib/auth/two-step-check";
 import { callsEnabled } from "@/lib/livekit";
+import { PAUSED_KINDS } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 
 export type Viewer = NonNullable<Awaited<ReturnType<typeof getViewer>>>;
@@ -86,7 +87,9 @@ export const getShellViewer = cache(async (): Promise<ShellViewer> => {
       .from("notifications")
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
-      .is("read_at", null),
+      .is("read_at", null)
+      // Paused nudges aren't in the inbox, so they don't count either.
+      .not("kind", "in", `(${PAUSED_KINDS.join(",")})`),
     supabase
       .from("focus_sessions")
       // The latest session still owed its "Welcome back": running, or ended

@@ -46,7 +46,10 @@ export function FeedList({
   filter,
   filteredEmpty,
   renderPost = (post) => <PostCard key={post.id} post={post} />,
+  listClassName = "gap-6",
 }: {
+  /** The gap between posts in the list layout (Home's cards use gap-3). */
+  listClassName?: string;
   /**
    * Narrows what's already loaded (Home's and a Space's 48 hours come in one
    * piece, so the type and topic chips filter without another request).
@@ -149,7 +152,7 @@ export function FeedList({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={`flex flex-col ${listClassName}`}>
       {shown.map((post) => renderPost(post))}
       {cursor && <div ref={sentinel} aria-hidden="true" className="h-px" />}
       {showLoadingMore && (

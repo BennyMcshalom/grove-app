@@ -15,8 +15,8 @@ export const FEATURES = {
   /** Grouv Log (moments) and Life Wrapped. */
   log: false,
   archive: false,
-  /** The Kept list, and the Keep button that fills it. */
-  kept: false,
+  /** The Kept list, and the Keep button that fills it. Kept on (2026-11-28). */
+  kept: true,
   search: false,
   /** Settings. Edit profile and the subscription page stay reachable. */
   settings: false,

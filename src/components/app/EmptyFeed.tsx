@@ -5,13 +5,13 @@ import { EmptyState } from "@/components/app/EmptyState";
 /**
  * Empty feed — Figma frames 650:37394 (desktop) and 664:16902 (phone).
  *
- * The illustration over "No Post" and a "Root a Thought" action.
+ * The illustration over "No posts yet" and a "Start a conversation" action.
  */
 export function EmptyFeed({ onCompose }: { onCompose?: () => void }) {
   return (
     <EmptyState
-      title="No Post"
-      body="There are no post hosting for you yet, add a post to start engaging with others"
+      title="No posts yet"
+      body="Share something from Home and it shows up here."
       action={
         onCompose && (
           <button
@@ -22,7 +22,7 @@ export function EmptyFeed({ onCompose }: { onCompose?: () => void }) {
             <span aria-hidden="true" className="text-lg leading-none">
               +
             </span>
-            Root a Thought
+            Start a conversation
           </button>
         )
       }

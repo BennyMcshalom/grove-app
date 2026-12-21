@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PostCard } from "@/components/app/PostCard";
+import { ConversationCard } from "@/components/app/conversations/ConversationCard";
 import { TopBar } from "@/components/app/TopBar";
 import { getShellViewer } from "@/lib/auth/viewer";
 import { PublicPostView } from "@/components/app/PublicPostView";
@@ -9,7 +9,7 @@ import { loadPublicPost } from "@/lib/public-post";
 
 /**
  * One post on its own — where notifications, search and shared links point.
- * Figma has no frame for it; it's the feed column with a single card.
+ * Figma has no frame for it; it's Home's column and card, with the responses open.
  */
 export default async function PostPage({ params }: PageProps<"/posts/[id]">) {
   const { id } = await params;
@@ -25,9 +25,9 @@ export default async function PostPage({ params }: PageProps<"/posts/[id]">) {
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <TopBar title="Post" back="/home" />
       <div className="min-h-0 flex-1 scroll-slim overflow-y-auto px-4 py-6 lg:px-8">
-        <div className="mx-auto flex w-full max-w-[724px] flex-col gap-6 pb-10">
+        <div className="mx-auto flex w-full max-w-[640px] flex-col gap-6 pb-10">
           {post ? (
-            <PostCard post={post} full />
+            <ConversationCard post={post} full />
           ) : preview ? (
             <PublicPostView post={preview} signedIn />
           ) : (
