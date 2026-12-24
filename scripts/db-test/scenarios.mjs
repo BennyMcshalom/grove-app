@@ -3348,6 +3348,24 @@ await step("follow people", async () => {
   await fails("or someone you blocked", Fb, `insert into public.user_follows (followee_id) values ($1)`, [Fa]);
 });
 
+// --- Guides keep posting (20261224100000) -------------------------------------
+await step("guides keep posting once the library is used", async () => {
+  await su(`select private.enlist_guides()`);
+  const [{ n }] = await su(`select count(*)::int as n from private.guide_posts`);
+  check("the refill adds 64 posts", n >= 109, n);
+  // Every post was used recently: nothing until 17 days pass.
+  await su(`update private.guide_posts set used_at = now() - interval '10 days'`);
+  check("a post used 10 days ago waits", (await su(`select private.guide_post() as id`))[0].id === null);
+  await su(`update private.guide_posts set used_at = now() - interval '18 days' where id = (select min(id) from private.guide_posts)`);
+  const [{ id }] = await su(`select private.guide_post() as id`);
+  check("one used 18 days ago posts again", id !== null);
+  // Every new post is one the app accepts: right Space for a guide, a valid subhub.
+  await su(`update private.guide_posts set used_at = null where id > 45`);
+  let posted = 0;
+  for (let i = 0; i < 64; i++) if ((await su(`select private.guide_post() as id`))[0].id) posted++;
+  check("all 64 new posts publish", posted === 64, posted);
+});
+
 console.log(`\n${passed} passed, ${failures.length} failed`);
 for (const f of failures) console.log(`  ✗ ${f}`);
 process.exit(failures.length ? 1 : 0);
